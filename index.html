@@ -1111,6 +1111,37 @@ const METAS_POR_MES = {
     'LEAN':          { leads: 324,  mqls: 80,   faturamento: 20400,   investimento: 12000,
                        vendas: 3,   cpl: 37,  cpmql: 150, cac: 4000, roas: 1.70 },
   },
+
+  // Dezembro: investimento = a soma do plano diario por produto (o mesmo
+  // que alimenta a aba PREVISTO), ja' com a margem de seguranca aplicada.
+  // Da' R$ 384 mil, nao os R$ 477 mil do budget: a diferenca e' evento,
+  // ferramenta e verba fora de midia, que nao aparecem no dashboard.
+  //
+  // CPL e CPMQL sao o REALIZADO de novembro (fechamento de 27/11), nao um
+  // alvo negociado. Leads, MQL, vendas e faturamento saem desses numeros,
+  // e CPL/CPMQL/CAC/ROAS sao as proprias divisoes — mesma regra de outubro
+  // e novembro, pra nenhuma linha divergir de si mesma.
+  //
+  // RESSALVA no LEAN: a meta e' CPL 185 e ROAS 0,87 porque e' o que ele
+  // entregou em novembro. Com esses numeros o produto bate a meta todo dia
+  // sem melhorar nada. Fica como retrato ate' o Vitao definir um alvo.
+  //
+  // Chile, IA na Pratica e LinkedIn Program sem meta: nao tem verba em
+  // dezembro.
+  '2026-12': {
+    [CONSOLIDADO]:   { leads: 5789, mqls: 3628, faturamento: 2143766, investimento: 384000,
+                       vendas: 146, cpl: 66,  cpmql: 106, cac: 2630, roas: 5.58 },
+    'PFCC BRASIL':   { leads: 4857, mqls: 3056, faturamento: 1860866, investimento: 315000,
+                       vendas: 122, cpl: 65,  cpmql: 103, cac: 2582, roas: 5.91 },
+    'PFCC MÉXICO':   { leads: 477,  mqls: 269,  faturamento: 152900,  investimento: 30000,
+                       vendas: 11,  cpl: 63,  cpmql: 112, cac: 2727, roas: 5.10 },
+    'BOARD ADVISOR': { leads: 120,  mqls: 75,   faturamento: 21000,   investimento: 9000,
+                       vendas: 3,   cpl: 75,  cpmql: 120, cac: 3000, roas: 2.33 },
+    'CES':           { leads: 254,  mqls: 188,  faturamento: 96000,   investimento: 15000,
+                       vendas: 8,   cpl: 59,  cpmql: 80,  cac: 1875, roas: 6.40 },
+    'LEAN':          { leads: 81,   mqls: 40,   faturamento: 13000,   investimento: 15000,
+                       vendas: 2,   cpl: 185, cpmql: 375, cac: 7500, roas: 0.87 },
+  },
 };
 
 function metasAtivas() {
