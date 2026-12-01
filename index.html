@@ -1112,35 +1112,45 @@ const METAS_POR_MES = {
                        vendas: 3,   cpl: 37,  cpmql: 150, cac: 4000, roas: 1.70 },
   },
 
-  // Dezembro: investimento = a soma do plano diario por produto (o mesmo
-  // que alimenta a aba PREVISTO), ja' com a margem de seguranca aplicada.
-  // Da' R$ 384 mil, nao os R$ 477 mil do budget: a diferenca e' evento,
-  // ferramenta e verba fora de midia, que nao aparecem no dashboard.
+  // Dezembro: investimento = o bloco de projecao do budget (coluna D),
+  // SEM a margem de seguranca. R$ 420 mil, nao os R$ 477 mil do arquivo:
+  // a diferenca e' evento, ferramenta e verba fora de midia, que nao
+  // aparecem no dashboard.
   //
-  // CPL e CPMQL sao o REALIZADO de novembro (fechamento de 27/11), nao um
-  // alvo negociado. Leads, MQL, vendas e faturamento saem desses numeros,
-  // e CPL/CPMQL/CAC/ROAS sao as proprias divisoes — mesma regra de outubro
-  // e novembro, pra nenhuma linha divergir de si mesma.
+  // Comecou com os R$ 384 mil do plano diario (ja' com a margem) e mudou
+  // em 01/12/2026: o budget e' o numero que vai pra apresentacao, e duas
+  // metas diferentes pra mesma coisa e' pior que uma meta imperfeita.
+  // Consequencia assumida: o plano diario gasta R$ 36 mil a MENOS que a
+  // meta, entao investimento e volume tendem a fechar ~8,6% abaixo dela
+  // mesmo com tudo saindo como planejado.
   //
-  // RESSALVA no LEAN: a meta e' CPL 185 e ROAS 0,87 porque e' o que ele
-  // entregou em novembro. Com esses numeros o produto bate a meta todo dia
-  // sem melhorar nada. Fica como retrato ate' o Vitao definir um alvo.
+  // Os numeros sao os do BUDGET_12.2026 como o Vitao o mantem: CPL 65 no
+  // Brasil, 70 no Mexico e no Advisor, 60 no CES e no LEAN. Nao e' o
+  // realizado de novembro — e' o alvo que ele definiu.
+  //
+  // CPL, CPMQL, CAC e ROAS aqui sao as proprias divisoes dos outros
+  // campos, mesma regra de outubro e novembro, pra nenhuma linha divergir
+  // de si mesma. Por isso o CAC do Brasil da' 2.632 e nao os 2.625 da
+  // planilha: la' ele e' digitado, aqui e' investimento/vendas.
+  //
+  // RESSALVA no LEAN: o alvo de CPL 60 contrasta com os R$ 186 realizados
+  // em novembro. A meta ficou como o Vitao mandou, de proposito.
   //
   // Chile, IA na Pratica e LinkedIn Program sem meta: nao tem verba em
   // dezembro.
   '2026-12': {
-    [CONSOLIDADO]:   { leads: 5789, mqls: 3628, faturamento: 2143766, investimento: 384000,
-                       vendas: 146, cpl: 66,  cpmql: 106, cac: 2630, roas: 5.58 },
-    'PFCC BRASIL':   { leads: 4857, mqls: 3056, faturamento: 1860866, investimento: 315000,
-                       vendas: 122, cpl: 65,  cpmql: 103, cac: 2582, roas: 5.91 },
-    'PFCC MÉXICO':   { leads: 477,  mqls: 269,  faturamento: 152900,  investimento: 30000,
-                       vendas: 11,  cpl: 63,  cpmql: 112, cac: 2727, roas: 5.10 },
-    'BOARD ADVISOR': { leads: 120,  mqls: 75,   faturamento: 21000,   investimento: 9000,
-                       vendas: 3,   cpl: 75,  cpmql: 120, cac: 3000, roas: 2.33 },
-    'CES':           { leads: 254,  mqls: 188,  faturamento: 96000,   investimento: 15000,
-                       vendas: 8,   cpl: 59,  cpmql: 80,  cac: 1875, roas: 6.40 },
-    'LEAN':          { leads: 81,   mqls: 40,   faturamento: 13000,   investimento: 15000,
-                       vendas: 2,   cpl: 185, cpmql: 375, cac: 7500, roas: 0.87 },
+    [CONSOLIDADO]:   { leads: 6456, mqls: 3940, faturamento: 2307588, investimento: 420000,
+                       vendas: 158, cpl: 65, cpmql: 107, cac: 2658, roas: 5.49 },
+    'PFCC BRASIL':   { leads: 5385, mqls: 3333, faturamento: 2033733, investimento: 350000,
+                       vendas: 133, cpl: 65, cpmql: 105, cac: 2632, roas: 5.81 },
+    'PFCC MÉXICO':   { leads: 429, mqls: 263, faturamento: 146316, investimento: 30000,
+                       vendas: 11, cpl: 70, cpmql: 114, cac: 2727, roas: 4.88 },
+    'BOARD ADVISOR': { leads: 143, mqls: 77, faturamento: 21538, investimento: 10000,
+                       vendas: 3, cpl: 70, cpmql: 130, cac: 3333, roas: 2.15 },
+    'CES':           { leads: 250, mqls: 167, faturamento: 80000, investimento: 15000,
+                       vendas: 7, cpl: 60, cpmql: 90, cac: 2143, roas: 5.33 },
+    'LEAN':          { leads: 250, mqls: 100, faturamento: 26000, investimento: 15000,
+                       vendas: 4, cpl: 60, cpmql: 150, cac: 3750, roas: 1.73 },
   },
 };
 
