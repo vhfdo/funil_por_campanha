@@ -3070,6 +3070,18 @@ const _sem = (s1, s2, s3, s4, s5) => [
   ..._rep(s5, 2),  // 29 e 30
 ];
 
+// Dezembro abre numa TERCA e a semana do calendario comeca no domingo,
+// entao os blocos fecham em 5+7+7+7+5. Nao da' pra usar o _sem de novembro
+// (7+7+7+7+2) nem os seis blocos de outubro: cada mes tem o recorte que o
+// orcamento daquele mes usou.
+const _semDez = (s1, s2, s3, s4, s5) => [
+  ..._rep(s1, 5),   // 01 a 05  terca a sabado
+  ..._rep(s2, 7),   // 06 a 12
+  ..._rep(s3, 7),   // 13 a 19
+  ..._rep(s4, 7),   // 20 a 26
+  ..._rep(s5, 5),   // 27 a 31
+];
+
 // Nomes dos PRODUTOS do dashboard, nao as linhas do orcamento:
 // PFCC BRASIL ja inclui DIST/NUT/RMKT e VANGUARD. LINKEDIN PROGRAM fica
 // de fora porque nao existe como produto aqui, e PFCC CHILE nao tem linha
@@ -3111,6 +3123,32 @@ const PLANO_DIARIO = {
     'IA NA PRÁTICA': _sem(  301,   376,   301,   376,  263),
     'CES':           _sem(  602,   752,   602,   752,  526),
     'LEAN':          _sem(  361,   451,   361,   451,  316),
+  },
+
+  // Dezembro: os numeros sao os da tabela diaria por produto do
+  // BUDGET_12.2026 (aba Diario, bloco da direita), copiados como estao —
+  // o Vitao mandou o print em 02/12/2026 dizendo "a projecao tem que ser
+  // essa".
+  //
+  // Sao os mesmos valores que estao na aba PREVISTO. Precisam ser iguais:
+  // o card de Investimento le a ABA e os cards de lead, MQL, venda e
+  // faturamento leem DAQUI. Se os dois divergirem, a mesma tela mostra
+  // dois ritmos diferentes pro mesmo mes.
+  //
+  // A soma do plano da' R$ 379.110 e a meta do mes e' R$ 420.000. A
+  // diferenca de R$ 40.890 e' a margem de seguranca (10% no PFCC Brasil e
+  // no Advisor) mais o arredondamento das participacoes pra 72/6/2/3/3.
+  // Consequencia: no dia 31 a Projecao fecha em 379.110 e a Meta continua
+  // 420.000 — o plano gasta menos que a meta DE PROPOSITO, nao por erro.
+  //
+  // Sem IA NA PRATICA: o produto nao tem verba em dezembro, e produto sem
+  // plano fica fora da conta em vez de entrar como zero.
+  '2026-12': {
+    'PFCC BRASIL':   _semDez(15552, 13886, 13886, 3333, 2722),
+    'PFCC MÉXICO':   _semDez( 1509,  1348,  1348,  323,  264),
+    'BOARD ADVISOR': _semDez(  503,   449,   449,  108,   88),
+    'CES':           _semDez(  755,   674,   674,  162,  132),
+    'LEAN':          _semDez(  755,   674,   674,  162,  132),
   },
 };
 
