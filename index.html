@@ -8519,6 +8519,30 @@ const SLA_QUA_ATE = ICP_ATE;
 // justamente no mes em que entrou pouco lead.
 const SLA_BASE_MINIMA = 30;
 
+// Cargos que entram na qualidade MESMO sem o cadastro completo.
+//
+// Pedido do Vitao em 02/12/2026: lead de diretoria pra cima vale qualidade
+// pelo cargo, nao so' pela nota. O formulario de SCORE faz as quatro
+// perguntas; o formulario NATIVO do Meta e do LinkedIn nao faz — entao um
+// conselheiro que veio pelo nativo ficava fora da conta por falta de
+// cadastro, e nao por falta de perfil.
+//
+// Os rotulos tem que ser IGUAIS aos de GRUPOS_CARGO: e' normalizarCargo()
+// quem classifica, e um nome fora da lista de la' nunca casaria aqui.
+//
+// "Diretor" ficou de FORA — foi o que o Vitao marcou em 02/12, apesar de
+// ter escrito "diretoria pra cima". Se for pra entrar, e' acrescentar o
+// rotulo nesta lista e mais nada.
+const CARGOS_QUALIDADE = new Set([
+  'Presidente / CEO',
+  'Vice-Presidente',
+  'C-Level',
+  'Conselheiro',
+  'Sócio / Fundador',
+]);
+
+const ehCargoQualidade = b => CARGOS_QUALIDADE.has(normalizarCargo(b.cargo));
+
 // Teto de 100% em cada parte, decidido com o Vitao: volume em excesso nao
 // compensa qualidade baixa. Sem o teto, um produto com 140% de MQL e 50%
 // de qualidade fecharia em 86% e passaria batido.
@@ -8571,7 +8595,36 @@ function calcSLA(v) {
     .filter(([f]) => f >= SLA_QUA_DE && f <= SLA_QUA_ATE)
     .reduce((s, [f, p]) => s + Math.min(p, metaDaFaixa(f)), 0);
   const metaICP = somaMeta(SLA_QUA_DE, SLA_QUA_ATE);
-  const qua = d.total && metaICP ? teto(aderencia / metaICP) : null;
+
+  // ── Cargo de diretoria pra cima, sem cadastro completo ───────────────
+  // Mudado em 02/12/2026 a pedido do Vitao.
+  //
+  // Esse lead nao tem faixa de score, entao nao da' pra encaixar na
+  // distribuicao sem inventar uma nota pra ele — poria peso na faixa 6 que
+  // ninguem mediu. Ele entra POR FORA: forma um segundo grupo, de
+  // qualidade cheia, e a nota final e' a media dos dois grupos ponderada
+  // pelo tamanho de cada um.
+  //
+  //   grupo            tamanho   qualidade
+  //   com score           185      aderencia/metaICP
+  //   so' cargo            40      1 (cheia)
+  //                     ─────
+  //   qualidade = (0,54 x 185 + 1 x 40) / 225 = 0,62
+  //
+  // Media ponderada e nao soma: somar faria 40 leads de cargo levarem a
+  // nota acima de 100% num produto de base pequena.
+  //
+  // So' conta quem NAO tem score valido. Quem tem cargo E cadastro
+  // completo ja' esta' na distribuicao — contar nos dois lugares seria
+  // contar duas vezes.
+  const soCargo = v.backlog.filter(
+    b => !comScoreValido(b) && ehCargoQualidade(b)).length;
+
+  const quaScore = metaICP ? teto(aderencia / metaICP) : null;
+  const baseQua  = d.total + soCargo;
+  const qua = baseQua
+    ? teto(((quaScore || 0) * d.total + soCargo) / baseQua)
+    : null;
 
   // Sem nenhuma das duas partes nao ha nota. Com uma so', a nota sairia
   // com peso errado (0,4 ou 0,6 de teto), entao tambem nao sai — mas o
@@ -8583,8 +8636,9 @@ function calcSLA(v) {
     nota, qtd, qua,
     mqlReal: realizado, mqlEsperado: esperado,
     quaReal: aderencia, quaMeta: metaICP,
-    base: d.total,
-    baseCurta: d.total > 0 && d.total < SLA_BASE_MINIMA,
+    quaScore, soCargo, comScore: d.total,
+    base: baseQua,
+    baseCurta: baseQua > 0 && baseQua < SLA_BASE_MINIMA,
     semMetaMql: !metas.mqls,
   };
 }
@@ -8612,7 +8666,7 @@ function seloSLA(v) {
 
   return `
   <span class="tme-box sla-box" style="border-left-color:${cor}"
-        title="40% quantidade (MQL contra a projeção) + 60% qualidade (faixa ICP contra a meta de distribuição). Só leads com cadastro completo.">
+        title="40% quantidade (MQL contra a projeção) + 60% qualidade. A qualidade junta dois grupos: quem tem cadastro completo entra pela aderência à meta de distribuição do ICP, e quem é de diretoria pra cima entra como qualidade cheia mesmo sem cadastro.">
     <span class="tme-principal">
       <span class="tme-rot">SLA</span>
       <span class="sla-val" style="color:${cor}">${pc(s.nota)}</span>
