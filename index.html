@@ -3350,7 +3350,7 @@ function render() {
   // Mesmo motivo do TME: o selo do SLA vive fora do #conteudo, entao e'
   // reescrito a cada render pra seguir produto, periodo e filtros.
   const boxSLA = document.getElementById('slaHeader');
-  if (boxSLA) boxSLA.innerHTML = seloSLA(v);
+  if (boxSLA) boxSLA.innerHTML = seloSLA(v, vComp);
 
   if (modoBase)      { renderBase(v); return; }
   if (modoGanhos)    { renderGanhos(v); return; }
@@ -8695,12 +8695,29 @@ function corSLA(x) {
 // Devolve string vazia quando nao ha nota — IA NA PRATICA (sem meta de
 // MQL) e produto sem lead com cadastro completo. Melhor o selo sumir do
 // que mostrar "—" e alguem ler como zero.
-function seloSLA(v) {
+function seloSLA(v, vComp) {
   const s = calcSLA(v);
   if (s.nota === null) return '';
 
   const cor = corSLA(s.nota);
   const pc  = x => x === null ? '—' : (x * 100).toFixed(0) + '%';
+
+  // ── Comparacao com o periodo anterior ────────────────────────────────
+  // Pedido do Vitao em 03/12/2026. O SLA era o unico numero do cabecalho
+  // sem comparativo: o TME ja' tinha, e sem ele dava pra ver que a nota
+  // estava em 83% mas nao se isso era melhora ou piora.
+  //
+  // A nota de comparacao e' calculada com a MESMA funcao, so' que sobre o
+  // outro periodo — nada de regra paralela, senao os dois numeros nao
+  // seriam comparaveis entre si.
+  //
+  // O badgeDelta ja' devolve vazio quando o modo comparar esta' desligado;
+  // o `temComp` cobre o outro caso, que e' comparar com um periodo em que
+  // nao havia base pra calcular nota nenhuma.
+  const sC = vComp ? calcSLA(vComp) : null;
+  const temComp = !!(sC && sC.nota !== null);
+  const delta = (agora, antes, fmt = pc) =>
+    temComp ? badgeDelta(agora, antes, { fmt }) : '';
 
   return `
   <span class="tme-box sla-box" style="border-left-color:${cor}"
@@ -8708,16 +8725,19 @@ function seloSLA(v) {
     <span class="tme-principal">
       <span class="tme-rot">SLA</span>
       <span class="sla-val" style="color:${cor}">${pc(s.nota)}</span>
-      <span class="tme-sub">40 QTD · 60 QUAL</span>
+      <span class="tme-sub">40 QTD · 60 QUAL ${
+        delta(s.nota, sC && sC.nota)}</span>
     </span>
     <span class="tme-quebra">
       <span class="tme-linha"><span>quantidade</span>
-        <b style="color:${corSLA(s.qtd)}">${pc(s.qtd)}</b></span>
+        <span><b style="color:${corSLA(s.qtd)}">${pc(s.qtd)}</b> ${
+          delta(s.qtd, sC && sC.qtd)}</span></span>
       <span class="tme-linha"><span>qualidade</span>
-        <b style="color:${corSLA(s.qua)}">${pc(s.qua)}</b></span>
+        <span><b style="color:${corSLA(s.qua)}">${pc(s.qua)}</b> ${
+          delta(s.qua, sC && sC.qua)}</span></span>
       <span class="tme-linha"><span>base</span>
-        <b style="color:${s.baseCurta ? 'var(--amber)' : 'var(--gray-light)'}">${
-          fmtNum(s.base)}</b></span>
+        <span><b style="color:${s.baseCurta ? 'var(--amber)' : 'var(--gray-light)'}">${
+          fmtNum(s.base)}</b> ${delta(s.base, sC && sC.base, fmtNum)}</span></span>
     </span>
   </span>`;
 }
