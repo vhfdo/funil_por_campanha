@@ -664,12 +664,14 @@
       <button class="btn" id="btnDescartes" onclick="alternarDescartes()">Descartes</button>
       <button class="btn" id="btnCampanhas" onclick="alternarCampanhas()"
               title="Investimento x resultado por campanha, conjunto e anúncio">Campanhas</button>
-      <button class="btn" id="btnReport" onclick="alternarReport()">Report</button>
-      <button class="btn" id="btnTexto" onclick="alternarTexto()"
-              title="Resumo diário de PFCC Brasil em texto, pronto para copiar">Texto</button>
+      <!-- Report, Texto e PDF sairam da barra em 03/12/2026: onze botoes
+           com o mesmo peso visual e o Vitao so' usava quatro. O codigo dos
+           tres continua no arquivo (alternarReport, alternarTexto,
+           exportarPDF e os modos modoReport/modoTexto), sem nada que os
+           acione. Tirar isso tambem e' limpeza de outro dia — mexe no
+           render() e nao vale arriscar junto com uma mudanca de barra. -->
       <button class="btn" id="btnLaser" onclick="alternarLaser()"
               title="Transforma o cursor num ponteiro laser para apresentar. Esc desliga.">◉ Laser</button>
-      <button class="btn" onclick="exportarPDF()">↓ PDF</button>
       <span class="user-info" id="userInfo"></span>
       <span id="statusAtualizacao"></span>
       <!-- Depois dos botoes: no inicio, ele empurrava a barra inteira e
