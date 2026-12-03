@@ -9197,10 +9197,22 @@ function tabelaScoreMQL(v) {
   //
   // As tres linhas fecham: com pontuacao + sem pontuacao = total, nas duas
   // colunas. E' isso que deixa o numero conferivel.
-  const mqlsComScore = faixas.reduce((acc, f) => acc + agg[f].mqls, 0);
-  const mqlsSemScore = mqlsTotal - mqlsComScore;
+  // Corta pelo ICP, nao por ter cadastro: a pergunta que a tela responde e'
+  // "quanto do que eu capto chega no perfil que presta", e quem responde
+  // isso e' a nota, nao o preenchimento.
+  //
+  // As duas linhas somam exatamente as barras de cima — nenhuma delas
+  // inclui lead sem nota, que nao aparece em faixa nenhuma. O volume desses
+  // continua na nota logo abaixo.
+  const soma = (filtro, campo) => faixas
+    .filter(filtro).reduce((acc, f) => acc + agg[f][campo], 0);
+  const dentro = f => f >= SCORE_MINIMO;
+  const fora   = f => f <  SCORE_MINIMO;
 
-  const linhaSoma = (rotulo, qtd, mqls, o = {}) => `
+  // Uma coluna so': quantos leads. O numero de MQL fica nas barras, onde
+  // ele tem a faixa do lado pra dar contexto — repetido aqui embaixo virava
+  // uma segunda tabela que ninguem pediu.
+  const linhaSoma = (rotulo, qtd, o = {}) => `
     <div class="funil-step" style="cursor:default;${o.topo
       ? 'border-top:1px solid var(--border);margin-top:5px;padding-top:5px;' : ''}">
       <div class="funil-label" style="${o.forte
@@ -9208,14 +9220,12 @@ function tabelaScoreMQL(v) {
       <div style="text-align:right;padding-right:6px;font-family:'DM Mono',monospace;
                   font-size:10px;color:var(--white);${o.forte
         ? 'font-weight:600' : 'opacity:.7'}">${fmtNum(qtd)}</div>
-      <div class="funil-pct" style="color:var(--blue);${o.forte
-        ? 'font-weight:600' : 'opacity:.8'}">${fmtNum(mqls)}</div>
     </div>`;
 
   const somas =
-    linhaSoma('Dentro do score', comScore.length, mqlsComScore, { topo: true })
-    + (semScore ? linhaSoma('Fora do score', semScore, mqlsSemScore) : '')
-    + linhaSoma('Total', leads.length, mqlsTotal, { forte: true });
+    linhaSoma(`Dentro do ICP (${SCORE_MINIMO}+)`, soma(dentro, 'qtd'), { topo: true })
+    + linhaSoma(`Fora do ICP (${SCORE_MINIMO}-)`, soma(fora, 'qtd'))
+    + linhaSoma('Total', comScore.length, { forte: true });
 
   return `<div class="funil">${linhas}${somas}</div>
     <div class="calor-nota">
