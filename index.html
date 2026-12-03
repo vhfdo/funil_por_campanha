@@ -6580,22 +6580,6 @@ function cardTME(v, vComp) {
   const td = calcTME(v.backlog.filter(
     b => (b.aplicacao || '').trim().slice(0, 5) === chaveHoje));
 
-  // Por time: e' a comparacao que interessa na reuniao. A mediana de
-  // todos juntos esconde diferenca de operacao entre eles.
-  //
-  // Os times saem da propria lista de SDRs, nao ficam fixos aqui: incluir
-  // alguem de um time novo ja passa a mostrar a linha dele.
-  const times = [...new Set(Object.values(escalaSDRs()))];
-  const porTime = times.map(nome => ({
-    nome,
-    t: calcTME(v.backlog.filter(b => timeDoSDR(b) === nome)),
-    // Quem esta nele, pro tooltip. Nome completo: ha duas Gabrielas em
-    // times diferentes, e so o primeiro nome as confundiria.
-    quem: Object.entries(escalaSDRs())
-      .filter(([, tm]) => tm === nome)
-      .map(([p]) => p).join(' · '),
-  }));
-
   const horas = idadeDoDado();
   // 3h e' meia rodada: abaixo disso o numero e' recente o bastante pra
   // ser tratado como "agora"
@@ -6626,17 +6610,14 @@ function cardTME(v, vComp) {
     </div>`;
   }
 
-  const alerta = t.cobertura < 50;
   // Quantos SDRs a escala trouxe. Zero significa que a aba ESCALA nao
   // chegou — o calculo cai no modo "conta todos", ver calcTME().
   const nSDRs = Object.keys(escalaSDRs()).length;
 
-  // Quantos foram atendidos dentro da meta. É o número que o time
-  // persegue — a mediana sozinha não diz se a régua está sendo cumprida.
-  const noPrazo = v.backlog.filter(
-    b => ehSDR(b) && b.tme !== null && b.tme !== undefined
-         && b.tme <= TME_META).length;
-  const pctPrazo = t.n ? noPrazo / t.n * 100 : 0;
+  // O bloco da direita — mediana por time, % no prazo, cobertura e fila —
+  // saiu em 03/12/2026 a pedido do Vitao. Com ele foram embora as contas
+  // que so' ele usava: porTime, noPrazo, pctPrazo e alerta. calcTME()
+  // continua devolvendo cobertura e nEsperando pra quem quiser de volta.
   const nomes = Object.keys(escalaSDRs()).join(', ');
   return `<div class="tme-box" title="Tempo médio de espera: da entrada do lead até a primeira ligação ou mensagem. Conta só leads que chegaram entre 9h e 18h de dia útil, e mede tempo corrido até o primeiro contato.&#10;&#10;Lead que chegou e ainda não foi atendido também entra, com o tempo que já esperou.&#10;&#10;SDRs: ${nomes}">
     <div class="tme-principal">
@@ -6663,30 +6644,6 @@ function cardTME(v, vComp) {
       <span class="tme-linha"><span>Lead</span>
         <b title="${fmtNum(tl.n)} contatados">${
           tl.n ? fmtHoras(tl.med) : '—'}</b></span>
-    </div>
-    <div class="tme-quebra">
-      ${porTime.map(x => `
-      <span class="tme-linha"><span>${x.nome}</span>
-        <b title="${fmtNum(x.t.n)} contatados · ${x.quem}">${
-          x.t.n ? fmtHoras(x.t.med) : '—'}</b></span>`).join('')}
-      <span class="tme-linha"><span>≤ 5min</span>
-        <b style="color:${pctPrazo >= 50 ? 'var(--green)'
-            : pctPrazo >= 20 ? 'var(--amber)' : 'var(--red)'}"
-          title="${fmtNum(noPrazo)} de ${fmtNum(t.n)} leads atendidos dentro da meta de 5 minutos">${
-          pctPrazo.toFixed(0)}%</b></span>
-      <span class="tme-linha"><span>cobertura</span>
-        <b style="color:${alerta ? 'var(--amber)' : 'var(--gray-light)'}"
-          title="${fmtNum(t.nAtendidos)} atendidos de ${fmtNum(t.n)} na conta${
-            alerta ? ' — abaixo de 50% o TME mede quem registra, não quem atende' : ''}">${
-          t.cobertura.toFixed(0)}%</b></span>
-      <span class="tme-linha"><span>esperando</span>
-        <b style="color:${t.nEsperando ? 'var(--amber)' : 'var(--gray)'}"
-          title="${t.nEsperando
-            ? fmtNum(t.nEsperando) + ' leads chegaram e ainda não receberam contato. '
-              + 'O tempo que já esperaram entra na mediana — por isso ela sobe '
-              + 'enquanto a fila não é atendida.'
-            : 'nenhum lead da seleção está sem contato'}">${
-          t.nEsperando ? fmtNum(t.nEsperando) : '—'}</b></span>
     </div>
   </div>`;
 }
