@@ -9189,7 +9189,35 @@ function tabelaScoreMQL(v) {
     </div>`;
   }).join('');
 
-  return `<div class="funil">${linhas}</div>
+  // ── Soma embaixo das barras ──────────────────────────────────────────
+  // Pedido do Vitao em 03/12/2026. As barras mostram so' quem tem nota, e
+  // sem a soma nao dava pra saber quanto MQL ficava de fora da
+  // distribuicao — o lead que virou MQL pelo CARGO e nao respondeu as
+  // quatro perguntas nao aparece em faixa nenhuma.
+  //
+  // As tres linhas fecham: com pontuacao + sem pontuacao = total, nas duas
+  // colunas. E' isso que deixa o numero conferivel.
+  const mqlsComScore = faixas.reduce((acc, f) => acc + agg[f].mqls, 0);
+  const mqlsSemScore = mqlsTotal - mqlsComScore;
+
+  const linhaSoma = (rotulo, qtd, mqls, o = {}) => `
+    <div class="funil-step" style="cursor:default;${o.topo
+      ? 'border-top:1px solid var(--border);margin-top:5px;padding-top:5px;' : ''}">
+      <div class="funil-label" style="${o.forte
+        ? 'font-weight:600' : 'opacity:.7'}">${rotulo}</div>
+      <div style="text-align:right;padding-right:6px;font-family:'DM Mono',monospace;
+                  font-size:10px;color:var(--white);${o.forte
+        ? 'font-weight:600' : 'opacity:.7'}">${fmtNum(qtd)}</div>
+      <div class="funil-pct" style="color:var(--blue);${o.forte
+        ? 'font-weight:600' : 'opacity:.8'}">${fmtNum(mqls)}</div>
+    </div>`;
+
+  const somas =
+    linhaSoma('Dentro do score', comScore.length, mqlsComScore, { topo: true })
+    + (semScore ? linhaSoma('Fora do score', semScore, mqlsSemScore) : '')
+    + linhaSoma('Total', leads.length, mqlsTotal, { forte: true });
+
+  return `<div class="funil">${linhas}${somas}</div>
     <div class="calor-nota">
       Barra = leads · número à direita = quantos são MQL pelo cargo
       <br>${fmtNum(comScore.length)} de ${fmtNum(leads.length)} leads com
