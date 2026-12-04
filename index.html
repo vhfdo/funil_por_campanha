@@ -368,6 +368,29 @@
   .agrupa-btn:hover{color:var(--white);}
   .agrupa-btn.ativo{background:var(--blue);color:var(--bg);}
 
+  /* Seletor de visao do card de Pontuacao.
+     Classe propria, nao o .agrupa-switch: ali o botao ativo e' um bloco
+     azul chapado, que num card com grafico azul disputa a atencao com a
+     propria linha do dado. Aqui o ativo e' uma pastilha com o azul so' em
+     tinta leve — le como controle, nao como numero. */
+  .visao-switch{display:inline-flex;gap:2px;background:var(--bg);
+    border:1px solid var(--border);border-radius:7px;padding:2px;
+    flex-shrink:0;}
+  .visao-btn{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.1em;
+    text-transform:uppercase;padding:4px 12px;background:transparent;
+    color:var(--gray);border:none;border-radius:5px;cursor:pointer;
+    line-height:1.5;transition:background .14s,color .14s;}
+  .visao-btn:hover{color:var(--white);background:var(--panel2);}
+  .visao-btn.ativo{background:rgba(74,158,237,.14);color:var(--blue);
+    box-shadow:inset 0 0 0 1px rgba(74,158,237,.28);}
+
+  /* O .card-title e' space-between: com quatro filhos soltos, o seletor
+     ficava boiando no meio do cabecalho. Agrupando em esquerda (titulo +
+     seletor) e direita (selos), o space-between volta a fazer o que
+     promete — um bloco em cada ponta. */
+  .titulo-esq,.titulo-dir{display:flex;align-items:center;gap:10px;
+    flex-wrap:wrap;min-width:0;}
+
   /* Botao pequeno pro cabecalho dos cards — o .btn padrao e' grande demais */
   .btn-mini{font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:.08em;
     text-transform:uppercase;padding:5px 12px;border:1px solid var(--blue);
@@ -3688,22 +3711,26 @@ function render() {
       return `
       <div class="card" style="margin-bottom:16px">
         <div class="card-title">
-          Pontuação · distribuição por faixa
-          <span class="agrupa-switch">
-            <button class="agrupa-btn ${visaoScore === 'score' ? 'ativo' : ''}"
-                    onclick="trocarVisaoScore('score')"
-                    title="Quem respondeu as quatro perguntas do cadastro. Nota do Pipedrive.">score</button>
-            <button class="agrupa-btn ${visaoScore === 'mql' ? 'ativo' : ''}"
-                    onclick="trocarVisaoScore('mql')"
-                    title="Quem veio de formulário curto — só cargo, ou cargo e renda. A nota é recalculada aqui sobre o que foi perguntado, na mesma régua de 3 a 10.">mql</button>
-            <button class="agrupa-btn ${visaoScore === 'total' ? 'ativo' : ''}"
-                    onclick="trocarVisaoScore('total')"
-                    title="Os dois juntos: cada lead entra com a melhor nota que tem, sem contar ninguém duas vezes.">total</button>
+          <span class="titulo-esq">
+            <span>Pontuação · distribuição por faixa</span>
+            <span class="visao-switch">
+              <button class="visao-btn ${visaoScore === 'score' ? 'ativo' : ''}"
+                      onclick="trocarVisaoScore('score')"
+                      title="Quem respondeu as quatro perguntas do cadastro. Nota do Pipedrive.">score</button>
+              <button class="visao-btn ${visaoScore === 'mql' ? 'ativo' : ''}"
+                      onclick="trocarVisaoScore('mql')"
+                      title="Quem veio de formulário curto — só cargo, ou cargo e renda. A nota é recalculada aqui sobre o que foi perguntado, na mesma régua de 3 a 10.">mql</button>
+              <button class="visao-btn ${visaoScore === 'total' ? 'ativo' : ''}"
+                      onclick="trocarVisaoScore('total')"
+                      title="Os dois juntos: cada lead entra com a melhor nota que tem, sem contar ninguém duas vezes.">total</button>
+            </span>
           </span>
-          <span class="card-tag" style="background:var(--amber);color:#0a0a0a"
-                title="Zona ICP: faixa de score onde está o perfil que a operação procura">
-            ICP ${ICP_DE} a ${ICP_ROTULO_ATE}</span>
-          <span class="card-tag">${selo}</span>
+          <span class="titulo-dir">
+            <span class="card-tag" style="background:var(--amber);color:#0a0a0a"
+                  title="Zona ICP: faixa de score onde está o perfil que a operação procura">
+              ICP ${ICP_DE} a ${ICP_ROTULO_ATE}</span>
+            <span class="card-tag">${selo}</span>
+          </span>
         </div>
         ${nVisao ? `
         <div class="chart-box" style="height:300px">
