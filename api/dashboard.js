@@ -168,6 +168,11 @@ const ABA_REUNIOES = 'BACKLOG REUNIÕES';
 const ABA_PERDIDOS = 'BACKLOG PERDIDOS';
 const ABA_META     = 'ATUALIZAÇÃO';
 const ABA_PREVISTO = 'PREVISTO';
+
+// Metas por produto: CPL, CPMQL, CAC, ROAS e ticket que o budget do mes
+// assume. Ficam numa aba em vez de no codigo porque mudam todo mes — e
+// quem muda e' o Vitao, na planilha, sem deploy.
+const ABA_METAS = 'METAS';
 // Espelho da planilha do comercial via IMPORTRANGE. Fica aqui pra escala
 // mudar sem deploy: turno novo, férias ou gente entrando entram sozinhos.
 const ABA_ESCALA   = 'ESCALA';
@@ -520,6 +525,9 @@ export default async function handler(req, res) {
 
     const idxPrevisto = tarefas.length;
     tarefas.push(ABA_PREVISTO);
+
+    const idxMetas = tarefas.length;
+    tarefas.push(ABA_METAS);
 
     const idxEscala = tarefas.length;
     tarefas.push(ABA_ESCALA);
@@ -893,6 +901,10 @@ export default async function handler(req, res) {
         // do repo crn-dados). Vem como "sim" ou vazio. O front usa pra
         // nao contar esse lead no tempo medio nem na cobertura.
         excluidoTme: String(linha[28] || '').trim(),
+        // Resposta crua da pergunta de renda. Chega suja de proposito —
+        // espaco sobrando, "entre 40 a 50 mil", faixa do Mexico em pesos.
+        // Quem limpa e' o front, junto da tabela de pontos do MQL.
+        renda:       String(linha[29] || '').trim(),
       });
     }
 
@@ -994,6 +1006,46 @@ export default async function handler(req, res) {
         }
         if (cRecarga >= 0) reg.recarga = parseNum(linha[cRecarga]);
         previsto[dia] = reg;
+      }
+    }
+
+    // ── Metas do mes, por produto ───────────────────────────────────
+    // Uma linha por produto. As colunas sao achadas pelo cabecalho, igual
+    // ao PREVISTO: a aba pode ser reorganizada sem quebrar nada.
+    //
+    // Numero que faltar vira null, nao zero: zero seria lido como "a meta
+    // e' zero" e o dashboard mostraria o produto batendo a meta sempre.
+    const metas = {};
+    const abaMetas = resultados[idxMetas] || [];
+    if (abaMetas.length > 1) {
+      const cab = (abaMetas[0] || []).map(chave);
+      const col = nomes => cab.findIndex(c => c && nomes.includes(c));
+      const cProduto = col(['produto', 'nome']);
+      const campos = {
+        cpl:        col(['cpl']),
+        cpmql:      col(['cpmql', 'cpmql ']),
+        txMql:      col(['mql %', 'mql%', 'mql pct']),
+        conversao:  col(['conversao', 'conversao %']),
+        descarte:   col(['descarte']),
+        cac:        col(['cac']),
+        ticket:     col(['ticket medio', 'ticket', 'tkm']),
+        roas:       col(['roas']),
+      };
+      for (const linha of abaMetas.slice(1)) {
+        const nome = String(linha[cProduto >= 0 ? cProduto : 0] || '').trim();
+        if (!nome) continue;
+        const reg = {};
+        for (const [k, i] of Object.entries(campos)) {
+          const bruto = i >= 0 ? linha[i] : '';
+          reg[k] = String(bruto).trim() === '' ? null : parseNum(bruto);
+        }
+        // MQL % e conversao vem como fracao na planilha (0,7 e 0,04).
+        // O resto do dashboard fala em percentual, entao converte aqui —
+        // um lugar so', em vez de cada tela lembrar de multiplicar.
+        if (reg.txMql !== null && reg.txMql <= 1) reg.txMql *= 100;
+        if (reg.conversao !== null && reg.conversao <= 1) reg.conversao *= 100;
+        if (reg.descarte !== null && reg.descarte <= 1) reg.descarte *= 100;
+        metas[nome.toUpperCase()] = reg;
       }
     }
 
@@ -1229,6 +1281,9 @@ export default async function handler(req, res) {
       return res.status(200).json({
         atualizadoEm: new Date().toISOString(),
         dadosDe, exclusoes, ontem, mes,
+        // As metas vao junto pra leitura da manha poder dizer "CPL R$ 64
+        // contra meta de R$ 65" em vez de so' cuspir o numero solto.
+        metas,
         consolidado: {
           ontem: { leads: soma('ontem', 'leads'), mqls: soma('ontem', 'mqls'),
                    investimento: r2(soma('ontem', 'investimento')),
@@ -1255,6 +1310,7 @@ export default async function handler(req, res) {
       dadosDe,
       exclusoes,
       previsto,
+      metas,
       escala,
       produtos,
       backlog,
