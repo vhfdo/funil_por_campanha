@@ -1548,6 +1548,9 @@ let metrica = 'leads';
 // quem respondeu as quatro perguntas e como se distribui.
 // Lean e CES nao usam isso — la o score E a regua de MQL.
 let visaoQuali = 'cargo';
+// Visao do card de Pontuacao: 'score' (quem respondeu as quatro perguntas),
+// 'mql' (nota recalculada de quem so' deu cargo) ou 'total' (os dois).
+let visaoScore = 'score';
 
 // Ordenacao da tabela de proprietarios. Tem coluna propria, separada do
 // seletor Leads/MQL do topo — da pra ver quem tem mais lead e quem tem
@@ -2408,6 +2411,12 @@ function ordenarProp(coluna) {
 function trocarVisaoQuali(v) {
   rastrear('visao_qualificacao', v);
   visaoQuali = v;
+  render();
+}
+
+function trocarVisaoScore(v) {
+  rastrear('visao_pontuacao', v);
+  visaoScore = v;
   render();
 }
 
@@ -3654,24 +3663,56 @@ function render() {
       // Card de largura cheia, abaixo do CPMQL. So aparece quando ha lead
       // com pontuacao: sem dado, uma linha reta em zero nao diz nada e so
       // ocupa a tela.
-      const comScore = v.backlog.filter(comScoreValido).length;
-      if (!comScore) return '';
+      const nScore = v.backlog.filter(comScoreValido).length;
+      const nMql   = v.backlog.filter(ehLeadMql).length;
+      if (!nScore && !nMql) return '';
+
+      const nVisao = visaoScore === 'mql'   ? nMql
+                   : visaoScore === 'total' ? nScore + nMql
+                   : nScore;
+
+      // O selo muda com a visao porque as tres medem coisas diferentes.
+      // Na de MQL ele AVISA que a nota e' estimada: sem isso, daqui a dois
+      // meses alguem compara um 6,5 estimado com um 6,5 do formulario
+      // completo achando que e' a mesma regua.
+      const selo = visaoScore === 'score'
+        ? `${fmtNum(nScore)} leads com score${
+            PRODUTOS_COM_SCORE.includes(produtoAtivo)
+              ? ' · MQL a partir de ' + SCORE_MINIMO
+              : ' · não altera o MQL'}`
+        : visaoScore === 'mql'
+          ? `${fmtNum(nMql)} leads · nota estimada por cargo e renda`
+          : `${fmtNum(nScore + nMql)} leads · ${fmtNum(nScore)} com score + ${
+              fmtNum(nMql)} estimados`;
+
       return `
       <div class="card" style="margin-bottom:16px">
         <div class="card-title">
           Pontuação · distribuição por faixa
+          <span class="agrupa-switch">
+            <button class="agrupa-btn ${visaoScore === 'score' ? 'ativo' : ''}"
+                    onclick="trocarVisaoScore('score')"
+                    title="Quem respondeu as quatro perguntas do cadastro. Nota do Pipedrive.">score</button>
+            <button class="agrupa-btn ${visaoScore === 'mql' ? 'ativo' : ''}"
+                    onclick="trocarVisaoScore('mql')"
+                    title="Quem veio de formulário curto — só cargo, ou cargo e renda. A nota é recalculada aqui sobre o que foi perguntado, na mesma régua de 3 a 10.">mql</button>
+            <button class="agrupa-btn ${visaoScore === 'total' ? 'ativo' : ''}"
+                    onclick="trocarVisaoScore('total')"
+                    title="Os dois juntos: cada lead entra com a melhor nota que tem, sem contar ninguém duas vezes.">total</button>
+          </span>
           <span class="card-tag" style="background:var(--amber);color:#0a0a0a"
                 title="Zona ICP: faixa de score onde está o perfil que a operação procura">
             ICP ${ICP_DE} a ${ICP_ROTULO_ATE}</span>
-          <span class="card-tag">${fmtNum(comScore)} leads com score${
-            PRODUTOS_COM_SCORE.includes(produtoAtivo)
-              ? ' · MQL a partir de ' + SCORE_MINIMO
-              : ' · não altera o MQL'}</span>
+          <span class="card-tag">${selo}</span>
         </div>
+        ${nVisao ? `
         <div class="chart-box" style="height:300px">
           <canvas id="chartScore"></canvas>
         </div>
-        ${notaMetaScore(v, vComp)}
+        ${notaMetaScore(v, vComp)}` : `
+        <div class="empty" style="padding:40px 0">
+          Nenhum lead nesta visão no período.
+        </div>`}
       </div>`;
     })()}
 
@@ -8748,16 +8789,148 @@ const ehMqlCargo = b => !!b.mql;
 const ehMqlScore = b => comScoreValido(b) && b.score >= SCORE_MINIMO;
 const ehMqlAmplo = b => ehMqlCargo(b) || ehMqlScore(b);
 
+
+// ════════════════════════════════════════════════════════════════════════
+// NOTA DO LEAD DE CAMPANHA DE MQL
+// ════════════════════════════════════════════════════════════════════════
+// Duas capturas convivem na conta (ver tipoDaCampanha): a de SCORE pede as
+// quatro perguntas, a de MQL pede so' o cargo — as vezes cargo e renda.
+//
+// O Pipedrive JA' grava uma nota pros dois. Medido em 04/12/2026 numa
+// amostra de 100 leads: 48 com as quatro perguntas, nota de 3,60 a 9,30;
+// 42 com so' o cargo, nota de 3,40 a 5,50; 5 com cargo e renda, 4,60 a
+// 7,60. Repara no teto: quem respondeu so' o cargo NAO CONSEGUE passar de
+// 5,50, porque as perguntas que o formulario dele nao fez entram valendo
+// zero. Como o ICP comeca em 6, usar a nota crua jogaria 100% dos leads de
+// campanha de MQL pra fora do ICP — e isso nao diria nada sobre o lead,
+// so' sobre quantas perguntas o formulario fez.
+//
+// Por isso a visao de MQL recalcula a nota aqui, sobre o que foi
+// perguntado, na mesma regua de 3 a 10 do score.
+//
+// A regua saiu da tabela que o Vitao usa no scorer (04/12/2026), com dois
+// consertos que ele aprovou: "Outro" valia 7, acima de C-Level e de
+// Conselheiro, e foi pro chao; e a renda tinha 40-50 mil valendo MENOS que
+// 30-40 mil. Os de baixo subiram um ponto cada pra fechar de 10 a 3 sem
+// repetir valor.
+const PONTOS_CARGO = {
+  'Diretor':              10,
+  'Sócio / Fundador':      9,
+  'Presidente / CEO':      8,
+  'Profissional Liberal':  7,
+  'Vice-Presidente':       6,
+  'C-Level':               6,
+  'Conselheiro':           5,
+  'Gerente':               4,
+};
+// O formulario so' oferece oito opcoes. Coordenador, Consultor, Analista e
+// o que normalizarCargo nao reconhece cairiam em "Outro" no formulario, e
+// e' o que fazem aqui.
+const PONTO_CARGO_OUTRO = 3;
+
+function pontosCargo(cargo) {
+  const g = normalizarCargo(cargo);
+  return PONTOS_CARGO[g] !== undefined ? PONTOS_CARGO[g] : PONTO_CARGO_OUTRO;
+}
+
+// Faixas por PISO, em milhares. Ler o numero em vez de casar o texto
+// inteiro e' de proposito: a mesma pergunta chega como "Entre 40 e 50 mil"
+// e "Entre 40 a 50 mil", e "Mais de 50 mil" as vezes vem com tab no fim.
+const FAIXAS_RENDA_BRL = [[50,10],[40,9],[30,8],[25,7],[20,6],[15,5],[10,4],[0,3]];
+// O formulario do Mexico pergunta em pesos, com outras faixas. Estas foram
+// vistas no dado: 80-100, 100-120, 120-160 e 160-200 mil MXN. Os extremos
+// (abaixo de 80 e acima de 200) sao suposicao minha — se o Vitao mandar a
+// lista oficial do formulario de la', e' trocar os numeros aqui.
+const FAIXAS_RENDA_MXN = [[200,10],[160,9],[120,8],[100,7],[80,6],[60,5],[40,4],[0,3]];
+
+function pontosRenda(renda) {
+  const r = semAcento(renda);
+  if (!r) return null;                       // a pergunta nao foi feita
+
+  const nums = (r.match(/\d[\d.,]*/g) || [])
+    .map(x => parseFloat(x.replace(/\./g, '').replace(',', '.')))
+    .filter(x => !isNaN(x));
+  if (!nums.length) return null;
+
+  // "ate 10 mil" / "hasta" dao um TETO, nao um piso: o piso e' zero.
+  const piso = /\b(ate|hasta|menos|abaixo)\b/.test(r) ? 0 : nums[0];
+  // "Entre 160.000 e 200.000 MXN" vem em unidades; "Entre 30 e 40 mil",
+  // ja' em milhares.
+  const mil = piso >= 1000 ? piso / 1000 : piso;
+
+  const escala = /\bmxn\b|\bpesos?\b/.test(r) ? FAIXAS_RENDA_MXN : FAIXAS_RENDA_BRL;
+  for (const [de, pts] of escala) if (mil >= de) return pts;
+  return 3;
+}
+
+// Renda nao perguntada entra NEUTRA — nao como zero.
+//
+// Sem isso a campanha que pergunta renda perderia sempre pra que nao
+// pergunta, porque a renda so' consegue puxar a nota pra baixo: um Diretor
+// vale 10 sozinho e 7,2 se disser que ganha ate 10 mil. A campanha de uma
+// pergunta pareceria trazer lead melhor so' por perguntar menos.
+//
+// O valor nao e' chute: 6,5 e' a MEDIA dos pontos de renda de quem
+// respondeu a pergunta, medida em 04/12/2026 (53 leads da amostra, media
+// 6,51, mediana 7). Ou seja, quem nao foi perguntado entra valendo o que
+// vale a renda media da base — nem premio nem castigo. Se o perfil da
+// base mudar muito, remede e ajuste aqui.
+const RENDA_NEUTRA = 6.5;
+const PESO_CARGO = 0.6;
+const PESO_RENDA = 0.4;
+
+// Cargo pesa mais que renda porque as duas andam juntas (diretor ganha
+// mais): com media simples a nota quase nao separa ninguem e empilha todo
+// mundo no meio. Com 60/40 o cargo manda e a renda desempata.
+function notaEstimada(b) {
+  const r = pontosRenda(b.renda);
+  const n = PESO_CARGO * pontosCargo(b.cargo)
+          + PESO_RENDA * (r === null ? RENDA_NEUTRA : r);
+  return Math.round(n * 100) / 100;
+}
+
+// Sem cargo nao ha o que pontuar. Entra na mesma logica do comScoreValido:
+// o lead fica FORA da conta em vez de entrar com nota inventada. Se
+// entrasse, um lead que nao respondeu nada sairia com 4,4 — acima de um
+// Gerente que respondeu tudo, o que seria absurdo.
+const comNotaMql = b => String(b.cargo || '').trim() !== '';
+
+// Quem e' da visao de MQL: o lead que NAO tem nota de score valida mas tem
+// cargo. A divisao e' pelo DADO, nao pelo nome da campanha, por dois
+// motivos: campanha so' com ID numerico nao tem tipo legivel, e e' o dado
+// que decide qual das duas reguas sabe medir aquele lead. Assim as duas
+// visoes nunca contam o mesmo lead duas vezes e o Total fecha.
+const ehLeadMql = b => !comScoreValido(b) && comNotaMql(b);
+
+// Devolve [{b, nota}] da visao pedida.
+//   score  nota do Pipedrive, so' quem respondeu as quatro
+//   mql    nota recalculada aqui, de quem tem cargo e nao tem score
+//   total  cada lead com a melhor nota que tem, sem repetir ninguem
+function leadsDaVisao(lista, visao) {
+  const out = [];
+  for (const b of lista) {
+    const temScore = comScoreValido(b);
+    if (visao === 'score') { if (temScore) out.push({ b, nota: b.score }); continue; }
+    if (visao === 'mql')   { if (ehLeadMql(b)) out.push({ b, nota: notaEstimada(b) }); continue; }
+    if (temScore)          out.push({ b, nota: b.score });
+    else if (comNotaMql(b)) out.push({ b, nota: notaEstimada(b) });
+  }
+  return out;
+}
+
 // Distribuicao por faixa. Score fora da escala e' puxado pra ponta mais
 // proxima, senao o lead sumiria da conta sem ninguem notar.
-function distribuicaoScore(lista) {
+//
+// `visao` tem default 'score' de PROPOSITO: quem calcula o SLA e a
+// aderencia chama sem o parametro, e continua medindo exatamente o que
+// media antes. So' o card de Pontuacao passa a visao escolhida.
+function distribuicaoScore(lista, visao) {
   const qtd  = {}, mqls = {}, ganhos = {};
   for (const f of FAIXAS_SCORE) { qtd[f] = 0; mqls[f] = 0; ganhos[f] = 0; }
 
   let total = 0;
-  for (const b of lista) {
-    if (!comScoreValido(b)) continue;
-    const f = Math.min(9, Math.max(2, Math.floor(b.score)));
+  for (const { b, nota } of leadsDaVisao(lista, visao || 'score')) {
+    const f = Math.min(9, Math.max(2, Math.floor(nota)));
     qtd[f]++;
     if (b.mql) mqls[f]++;
     if (b.status === 'won') ganhos[f]++;
@@ -8816,10 +8989,11 @@ const pluginZonaICP = {
 // O que decide acao e' o formato — quanto da base esta no ICP, quanto ficou
 // abaixo dele e quanto escapou pro topo.
 function notaMetaScore(v, vComp) {
-  const d = distribuicaoScore(v.backlog);
+  const d = distribuicaoScore(v.backlog, visaoScore);
   if (!d.total) return '';
 
-  const dC = comparando && vComp ? distribuicaoScore(vComp.backlog) : null;
+  const dC = comparando && vComp
+    ? distribuicaoScore(vComp.backlog, visaoScore) : null;
   const temComp = !!(dC && dC.total);
 
   const fatiaDe = (dd, de, ate) => FAIXAS_SCORE
@@ -8888,7 +9062,7 @@ function notaMetaScore(v, vComp) {
 // card e "na meta" no outro.
 function graficoScore(v, vComp, opts = {}) {
   const recorte = opts.lista || v.backlog;
-  const d = distribuicaoScore(recorte);
+  const d = distribuicaoScore(recorte, visaoScore);
   if (!d.total) return null;
 
   // ── Comparativo ──────────────────────────────────────────────────────
@@ -8906,7 +9080,7 @@ function graficoScore(v, vComp, opts = {}) {
   // periodo inteiro, e sobrepor ele a UMA campanha compararia coisas
   // diferentes. La' a referencia util e' a meta, que continua desenhada.
   const dC = opts.lista || !comparando || !vComp
-    ? null : distribuicaoScore(vComp.backlog);
+    ? null : distribuicaoScore(vComp.backlog, visaoScore);
   const temComp = !!(dC && dC.total);
 
   return comCanvas(opts.canvas || 'chartScore', el => new Chart(el, {
